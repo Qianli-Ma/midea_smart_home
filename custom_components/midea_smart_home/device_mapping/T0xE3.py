@@ -243,7 +243,7 @@ DEVICE_MAPPING = {
             }
         }
     },
-    ("511018ZV", "511CX916"): {
+    "511018ZV": {
         "rationale": ["off", "on"],
         "calculate": {
             "get": [
@@ -342,6 +342,21 @@ DEVICE_MAPPING = {
                     "unit_of_measurement": LITERS_PER_HOUR,
                     "state_class": SensorStateClass.MEASUREMENT
                 }
+            }
+        }
+    }
+}
+
+# The CX916 selector starts at 35 °C. Its sibling uses the same half-degree protocol.
+_cx916 = DEVICE_MAPPING["511018ZV"]
+DEVICE_MAPPING["511CX916"] = {
+    **_cx916,
+    "entities": {
+        **_cx916["entities"],
+        Platform.WATER_HEATER: {
+            "water_heater": {
+                **_cx916["entities"][Platform.WATER_HEATER]["water_heater"],
+                "min_temp": 35
             }
         }
     }
