@@ -67,6 +67,12 @@ CLOUD_STATS_SENSORS = {
             "state_class": SensorStateClass.TOTAL,
             "precision": 3,
             "icon": "mdi:lightning-bolt",
+        },
+        {
+            "key": "filter_score",
+            "state_class": SensorStateClass.MEASUREMENT,
+            "precision": 0,
+            "icon": "mdi:air-filter",
         }
     ],
     0xD9: [

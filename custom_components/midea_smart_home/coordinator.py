@@ -274,11 +274,13 @@ class MideaCloudStatsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         update_interval: int = DEFAULT_CLOUD_STATS_SCAN_INTERVAL,
         model_number: int | str = 0,
         drum_locations: dict[str, int] | None = None,
+        sn: str = "",
     ):
         self._cloud = cloud
         self._device_id = device_id
         self._device_type = device_type
         self._sn8 = sn8
+        self._sn = sn
         self._category = category
         self._project_no = project_no
         self._model_number = model_number
@@ -301,6 +303,7 @@ class MideaCloudStatsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             project_no=self._project_no,
             model_number=self._model_number,
             drum_locations=self._drum_locations,
+            sn=self._sn,
         )
         if not data:
             _LOGGER.warning(

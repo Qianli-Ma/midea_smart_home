@@ -11,7 +11,7 @@ from homeassistant.const import (
     Platform,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -88,18 +88,43 @@ async def async_setup_entry(
             brand = device_runtime.get(CONF_BRAND, "")
             drum_locations = device_mapping.get("drum_locations") or {}
             for config in CLOUD_STATS_SENSORS.get(device_type_int, []):
+                if config["key"] == "filter_score" and not sn:
+                    continue
                 drum = drum_for_stats_key(str(config.get("key", "")))
                 if drum and drum_locations and drum not in drum_locations:
                     # Two-drum models have no bottom drum series.
                     continue
-                entities.append(
-                    MideaCloudStatsSensor(
-                        stats_coordinator, device_id, device_type, sn, device_name,
-                        model, connection_type, brand, config
-                    )
+                entity = MideaCloudStatsSensor(
+                    stats_coordinator, device_id, device_type, sn, device_name,
+                    model, connection_type, brand, config
                 )
+                if config["key"] == "filter_score" and entity.native_value is None:
+                    _add_filter_score_on_report(entry, async_add_entities, entity)
+                else:
+                    entities.append(entity)
 
     async_add_entities(entities)
+
+def _add_filter_score_on_report(
+    entry: ConfigEntry, async_add_entities: AddEntitiesCallback,
+    entity: "MideaCloudStatsSensor",
+) -> None:
+    """Wait for the first validated score when setup precedes the cloud refresh."""
+    @callback
+    def stop_listening() -> None:
+        nonlocal unsubscribe
+        if unsubscribe is not None:
+            unsubscribe()
+            unsubscribe = None
+
+    @callback
+    def add_if_reported() -> None:
+        if entity.native_value is not None:
+            stop_listening()
+            async_add_entities([entity])
+
+    unsubscribe = entity.coordinator.async_add_listener(add_if_reported)
+    entry.async_on_unload(stop_listening)
 
 
 class MideaSensorEntity(MideaBaseEntity, SensorEntity):

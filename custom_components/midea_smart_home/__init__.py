@@ -412,6 +412,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     update_interval=_cloud_stats_interval(entry),
                     model_number=device_data.get(CONF_MODEL_NUMBER, 0),
                     drum_locations=device_mapping.get("drum_locations"),
+                    sn=sn,
                 )
 
             if connection_type == CONNECTION_TYPE_LAN:

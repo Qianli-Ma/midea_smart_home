@@ -25,6 +25,8 @@ _D9_THREE_DRUM_STATS_MODELS = frozenset({13363})
 # App plugin aliases (appended to the cloud proxy base url).
 _RANGE_HOOD_API = "/cfhrs/b6/v1/api"
 _AC_ELEC_API = "/jykt/bluetooth/control/queryElec"
+_AC_FILTER_STATUS_API = "/jykt/rac-air/filter/isExist"
+_AC_FILTER_SCORE_API = "/jykt/rac-air/filter/queryPurifyValue"
 _DISHWASHER_API = "/cfhrs/e1/v1/api"
 _GAS_WATER_HEATER_API = "/cfhrs/e3/v1/api"
 _WASH_CONSUMPTION_API = (
@@ -202,6 +204,28 @@ async def _fetch_air_conditioner(
                     else "yearly_energy_consumption"
                 ] = value
     return stats
+
+async def _fetch_air_conditioner_filter(cloud, appliance_code, sn: str) -> float | None:
+    """Read the cleanliness score only after filter tracking has been initialized."""
+    device = {"deviceId": int(appliance_code), "deviceSn": sn}
+    response = await cloud.app_plugin_request(_AC_FILTER_STATUS_API, device)
+    status = _plugin_result(response, "errCode")
+    if not isinstance(status, dict) or status.get("isExist") not in (0, 1):
+        _LOGGER.warning("[cloud] invalid filter status: device_id=%s", appliance_code)
+        return None
+    if status["isExist"] == 0:
+        return None
+
+    response = await cloud.app_plugin_request(
+        _AC_FILTER_SCORE_API, {**device, "newPurifyScope": 1}
+    )
+    result = _plugin_result(response, "errCode")
+    raw_score = result.get("score") if isinstance(result, dict) else None
+    score = None if isinstance(raw_score, bool) else _to_float(raw_score)
+    if score is None or not 0 <= score <= 100:
+        _LOGGER.warning("[cloud] invalid filter score: device_id=%s", appliance_code)
+        return None
+    return score
 
 async def _fetch_gas_water_heater(cloud, appliance_code) -> dict[str, Any]:
     """Fetch today/month water and gas usage for a gas water heater."""
@@ -555,6 +579,7 @@ async def async_fetch_cloud_stats(
     project_no: str = "",
     model_number: int | str = 0,
     drum_locations: dict[str, int] | None = None,
+    sn: str = "",
 ) -> dict[str, Any]:
     """Fetch all cloud statistics supported for a device type."""
     if cloud is None:
@@ -564,7 +589,12 @@ async def async_fetch_cloud_stats(
     if device_type == 0xB6:
         return await _fetch_range_hood(cloud, appliance_code, sn8)
     if device_type == 0xAC:
-        return await _fetch_air_conditioner(cloud, appliance_code, today)
+        stats = await _fetch_air_conditioner(cloud, appliance_code, today)
+        if sn:
+            score = await _fetch_air_conditioner_filter(cloud, appliance_code, sn)
+            if score is not None:
+                stats["filter_score"] = score
+        return stats
     if device_type == 0xD9:
         return await _fetch_compound_washer(
             cloud,
