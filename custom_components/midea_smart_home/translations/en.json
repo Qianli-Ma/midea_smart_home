@@ -2864,6 +2864,9 @@
       "air_left_hour": {
         "name": "Air Remaining Time"
       },
+      "air_status_value": {
+        "name": "Air circulation setting"
+      },
       "appointment_time": {
         "name": "Appointment Time"
       },
@@ -3722,6 +3725,9 @@
       },
       "water_volume": {
         "name": "Outlet Water Flow Rate"
+      },
+      "waterswitch": {
+        "name": "Water inlet status"
       },
       "weekly_energy_consumption": {
         "name": "This Week's Energy Consumption"

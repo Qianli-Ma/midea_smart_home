@@ -381,3 +381,16 @@ DEVICE_MAPPING = {
         }
     }
 }
+
+_dishwasher = DEVICE_MAPPING["default_dishwasher"]
+DEVICE_MAPPING["76000025"] = {
+    **_dishwasher,
+    "entities": {
+        **_dishwasher["entities"],
+        Platform.SENSOR: {
+            **_dishwasher["entities"][Platform.SENSOR],
+            "waterswitch": {},
+            "airswitch": {"translation_key": "air_status_value"}
+        }
+    }
+}

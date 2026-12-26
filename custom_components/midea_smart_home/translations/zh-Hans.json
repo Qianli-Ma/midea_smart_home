@@ -2864,6 +2864,9 @@
       "air_left_hour": {
         "name": "烘干存储剩余时间"
       },
+      "air_status_value": {
+        "name": "换气设置状态"
+      },
       "appointment_time": {
         "name": "预约时间"
       },
@@ -3722,6 +3725,9 @@
       },
       "water_volume": {
         "name": "出水流量"
+      },
+      "waterswitch": {
+        "name": "进水状态"
       },
       "weekly_energy_consumption": {
         "name": "本周用电量"
