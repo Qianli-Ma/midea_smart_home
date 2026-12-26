@@ -346,3 +346,28 @@ DEVICE_MAPPING = {
         }
     }
 }
+
+_cx916 = DEVICE_MAPPING[("511018ZV", "511CX916")]
+DEVICE_MAPPING["511CX916"] = {
+    **_cx916,
+    "initial_query": [{}, {"query_type": "status"}],
+    "polling_query": [{}, {"query_type": "status"}],
+    "entities": {
+        **_cx916["entities"],
+        Platform.SENSOR: {
+            **_cx916["entities"][Platform.SENSOR],
+            "mode": {},
+            "power_level": {},
+            "type_machine": {},
+            "capacity": {},
+            "error_code": {},
+            "change_litre": {},
+            "bath_out_volume": {"unit_of_measurement": UnitOfVolume.LITERS},
+            "bathtub_water_level": {"unit_of_measurement": UnitOfVolume.LITERS},
+            "cold_water_ai": {},
+            "change_litre_switch": {},
+            "bathtub": {},
+            "safe": {}
+        }
+    }
+}
