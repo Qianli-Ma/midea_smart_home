@@ -831,6 +831,10 @@ class MideaDevice:
         new_data = self._data.copy()
         new_data.update(status)
 
+        # The LAN decoder emits run_mode only for the AC run-status group.
+        if self._device_type == 0xAC and "run_mode" in status:
+            new_data["mode_conflict"] = status.get("mode_conflict")
+
         # Apply logic handler special handling
         self._logic_handler.apply_special_handling(
             new_data,

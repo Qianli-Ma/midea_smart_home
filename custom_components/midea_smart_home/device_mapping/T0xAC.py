@@ -2987,9 +2987,10 @@ DEVICE_MAPPING = {
             {"indoor_temperature"},
             {"out_run_status"},
             {"prevent_super_cool"},
-            {"run_status"}
+            {"query_type": "run_status"}
         ],
         "polling_query": [
+            {"query_type": "run_status"},
             {"indoor_temperature"},
             {"out_run_status"}
         ],
@@ -3104,6 +3105,14 @@ DEVICE_MAPPING = {
                 },
                 "self_clean": {
                     "device_class": SwitchDeviceClass.SWITCH
+                }
+            },
+            Platform.BINARY_SENSOR: {
+                "mode_conflict": {
+                    "device_class": BinarySensorDeviceClass.PROBLEM,
+                    "diagnostic": True,
+                    "rationale": [0, 1],
+                    "strict_rationale": True
                 }
             },
             Platform.SENSOR: {

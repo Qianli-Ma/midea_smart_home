@@ -309,6 +309,9 @@
       "micro_leak": {
         "name": "Micro Leak"
       },
+      "mode_conflict": {
+        "name": "Heating and cooling mode conflict"
+      },
       "no_salt": {
         "name": "No Salt"
       },

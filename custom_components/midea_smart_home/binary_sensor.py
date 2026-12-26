@@ -7,7 +7,7 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.const import EntityCategory, Platform
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
@@ -39,12 +39,14 @@ async def async_setup_entry(
             for sensor_id, config in binary_sensor_config.items():
                 device_class = config.get("device_class")
                 rationale = config.get("rationale", [])
-                entities.append(
-                    MideaBinarySensorEntity(
-                        coordinator, device_id, device_type, sn, sn8, device_name,
-                        sensor_id, device_class, rationale, model, config
-                    )
+                entity = MideaBinarySensorEntity(
+                    coordinator, device_id, device_type, sn, sn8, device_name,
+                    sensor_id, device_class, rationale, model, config
                 )
+                if config.get("strict_rationale") and entity.is_on is None:
+                    _add_sensor_on_report(entry, async_add_entities, entity)
+                else:
+                    entities.append(entity)
 
     async_add_entities(entities)
 
@@ -131,6 +133,27 @@ class MideaDeviceStatusSensorEntity(MideaBaseEntity, BinarySensorEntity):
 
         return attributes
 
+def _add_sensor_on_report(
+    entry: ConfigEntry, async_add_entities: AddEntitiesCallback,
+    entity: "MideaBinarySensorEntity",
+) -> None:
+    """Register once the device reports a recognized state, including off."""
+    @callback
+    def stop_listening() -> None:
+        nonlocal unsubscribe
+        if unsubscribe is not None:
+            unsubscribe()
+            unsubscribe = None
+
+    @callback
+    def add_if_reported() -> None:
+        if entity.is_on is not None:
+            stop_listening()
+            async_add_entities([entity])
+
+    unsubscribe = entity.coordinator.async_add_listener(add_if_reported)
+    entry.async_on_unload(stop_listening)
+
 
 class MideaBinarySensorEntity(MideaBaseEntity, BinarySensorEntity):
     def __init__(
@@ -152,6 +175,8 @@ class MideaBinarySensorEntity(MideaBaseEntity, BinarySensorEntity):
             platform_name="binary_sensor", config=config or {}
         )
         self._sensor_id = sensor_id
+        if self._config.get("diagnostic"):
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
         self._rationale = rationale or []
         if device_class:
             try:
@@ -163,10 +188,13 @@ class MideaBinarySensorEntity(MideaBaseEntity, BinarySensorEntity):
     def is_on(self) -> bool | None:
         """Return if the binary sensor is on."""
         if not self.available:
-            return False
+            return None if self._config.get("strict_rationale") else False
 
         data = self.coordinator.data or {}
         value = data.get(self._sensor_id)
+        if self._config.get("strict_rationale"):
+            if type(value) is not int or value not in self._rationale:
+                return None
 
         if self._rationale and len(self._rationale) == 2:
             try:

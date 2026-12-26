@@ -685,9 +685,18 @@ class CloudV1Device(BaseCloudDevice):
                     query_params,
                     e,
                 )
+            # Only run-status replies can invalidate a previous conflict reading.
+            is_ac_run_status = (
+                self._device_type == 0xAC and query_params.get("query_type") == "run_status"
+            )
             if status and "message" not in status:
+                if is_ac_run_status:
+                    status.setdefault("mode_conflict", None)
                 self._register_refresh_success(self._apply_status_logic(status))
                 any_success = True
+            elif is_ac_run_status and self._data.get("mode_conflict") is not None:
+                self._data["mode_conflict"] = None
+                self._notify_update()
         self._first_refresh_done = True
         if not any_success:
             self._register_refresh_failure()
