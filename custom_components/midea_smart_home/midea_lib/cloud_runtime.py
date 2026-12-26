@@ -28,31 +28,14 @@ _LOGGER = logging.getLogger(__name__)
 FAILURE_THRESHOLD = 2
 
 def build_query_params(query_config: Any) -> dict[str, Any]:
-    """Convert a device mapping query entry into a cloud Lua query dict.
-
-    Mirrors the query conversion of the LAN polling loop. Shared with the
-    setup-time cloud_v1 probe so probing and polling send identical queries.
-    """
-    if isinstance(query_config, dict):
-        if len(query_config) == 1:
-            key = list(query_config.keys())[0]
-            key = (
-                ",".join([k.strip() for k in key.split(",")])
-                if "," in key
-                else key
-            )
-            return {"query_type": key}
+    """Convert a mapping entry into the Lua query used for setup and polling."""
+    if isinstance(query_config, dict) and "query_type" in query_config:
+        return query_config.copy()
+    if not isinstance(query_config, (dict, set, frozenset, list, tuple)) or len(query_config) != 1:
         return {}
-    if isinstance(query_config, (set, frozenset, list, tuple)):
-        if len(query_config) == 1:
-            key = list(query_config)[0]
-            key = (
-                ",".join([k.strip() for k in key.split(",")])
-                if "," in key
-                else key
-            )
-            return {"query_type": key}
-    return {}
+
+    key = next(iter(query_config))
+    return {"query_type": ",".join(part.strip() for part in key.split(","))}
 
 
 class _CloudControllerStub:

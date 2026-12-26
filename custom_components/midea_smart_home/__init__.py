@@ -51,7 +51,7 @@ from .coordinator import MideaCloudStatsCoordinator, MideaCoordinator
 from .entity import BRAND_NAMES_KEY, async_load_brand_names
 from .midea_lib.cloud import MeijuCloud
 from .midea_lib.app_stats import is_cloud_stats_supported
-from .midea_lib.cloud_runtime import CloudV1Device, CloudV2Device
+from .midea_lib.cloud_runtime import CloudV1Device, CloudV2Device, build_query_params
 from .midea_lib.device import MideaDevice
 from .midea_lib.lua import write_file, ensure_lua_files
 from .device_mapping import get_device_mapping, is_d9_polling_device, is_d9_push_driven
@@ -417,15 +417,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if connection_type == CONNECTION_TYPE_LAN:
                 if initial_query and isinstance(initial_query, list):
                     for item in initial_query:
-                        if isinstance(item, dict):
-                            if len(item) == 0:
-                                device.refresh_status({})
-                            elif len(item) == 1:
-                                key = list(item.keys())[0]
-                                device.refresh_status({"query_type": key})
-                        elif isinstance(item, set) and len(item) == 1:
-                            key = list(item)[0]
-                            device.refresh_status({"query_type": key})
+                        device.refresh_status(build_query_params(item))
                         await asyncio.sleep(0.3)
                 else:
                     device.refresh_status()

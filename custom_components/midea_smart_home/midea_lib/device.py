@@ -9,6 +9,7 @@ import time
 from collections.abc import Callable
 from typing import Any, Optional
 
+from .cloud_runtime import build_query_params
 from .security import LocalSecurity
 from .packet_builder import PacketBuilder
 from .exceptions import CannotAuthenticate, DataUnexpectedLength, MessageWrongFormat
@@ -675,27 +676,7 @@ class MideaDevice:
                         # Get current query configuration
                         query_config = self._polling_query[query_index % len(self._polling_query)]
 
-                        # Build query parameters based on config
-                        query_params = {}
-                        if isinstance(query_config, dict):
-                            if len(query_config) == 0:
-                                # Empty dict means full status query
-                                query_params = {}
-                            elif len(query_config) == 1:
-                                # Single key means query_type (may contain comma-separated values)
-                                key = list(query_config.keys())[0]
-                                # Remove spaces around commas for compatibility: "light, sound" → "light,sound"
-                                key = ",".join([k.strip() for k in key.split(",")]) if "," in key else key
-                                query_params = {"query_type": key}
-                        elif isinstance(query_config, set) and len(query_config) == 1:
-                            # Set with single element means query_type (may contain comma-separated values)
-                            key = list(query_config)[0]
-                            # Remove spaces around commas for compatibility
-                            key = ",".join([k.strip() for k in key.split(",")]) if "," in key else key
-                            query_params = {"query_type": key}
-
-                        # Execute the query
-                        self.refresh_status(query_params)
+                        self.refresh_status(build_query_params(query_config))
 
                         # Move to next query in sequence
                         query_index += 1
