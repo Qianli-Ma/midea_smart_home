@@ -2984,12 +2984,14 @@ DEVICE_MAPPING = {
         "rationale": ["off", "on"],
         "initial_query": [
             {},
+            {"query_type": "indoor_humidity"},
             {"indoor_temperature"},
             {"out_run_status"},
             {"prevent_super_cool"},
-            {"run_status"}
+            {"query_type": "run_status"}
         ],
         "polling_query": [
+            {"query_type": "indoor_humidity"},
             {"indoor_temperature"},
             {"out_run_status"}
         ],
@@ -3041,6 +3043,7 @@ DEVICE_MAPPING = {
                     },
                     "target_temperature": ["temperature", "small_temperature"],
                     "current_temperature": "indoor_temperature",
+                    "current_humidity": "indoor_humidity",
                     "pre_mode": "mode",
                     "aux_heat": "ptc",
                     "min_temp": 16,
@@ -3107,6 +3110,11 @@ DEVICE_MAPPING = {
                 }
             },
             Platform.SENSOR: {
+                "indoor_humidity": {
+                    "device_class": SensorDeviceClass.HUMIDITY,
+                    "unit_of_measurement": PERCENTAGE,
+                    "state_class": SensorStateClass.MEASUREMENT
+                },
                 "mode": {
                     "device_class": SensorDeviceClass.ENUM,
                 },
