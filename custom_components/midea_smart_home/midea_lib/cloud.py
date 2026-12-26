@@ -602,6 +602,8 @@ class MeijuCloud(MideaCloud):
                             ),
                             "home_name": home_name,
                             "room_name": room_name,
+                            "home_id": home_group_id,
+                            "room_id": room.get("roomId"),
                         }
                         sn8 = device_info.get("sn8")
                         if not sn8 or len(sn8) == 0:

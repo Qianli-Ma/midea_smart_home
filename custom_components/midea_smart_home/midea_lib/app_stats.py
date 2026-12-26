@@ -25,6 +25,7 @@ _D9_THREE_DRUM_STATS_MODELS = frozenset({13363})
 # App plugin aliases (appended to the cloud proxy base url).
 _RANGE_HOOD_API = "/cfhrs/b6/v1/api"
 _AC_ELEC_API = "/jykt/bluetooth/control/queryElec"
+_AC_ROOM_AI_API = "/jykt/rac-ai-air/room/robot/status"
 _DISHWASHER_API = "/cfhrs/e1/v1/api"
 _GAS_WATER_HEATER_API = "/cfhrs/e3/v1/api"
 _WASH_CONSUMPTION_API = (
@@ -202,6 +203,18 @@ async def _fetch_air_conditioner(
                     else "yearly_energy_consumption"
                 ] = value
     return stats
+
+async def async_fetch_room_ai(cloud, home_id, room_id) -> bool | None:
+    """Read AI climate management for one Meiju room."""
+    response = await cloud.app_plugin_request(
+        _AC_ROOM_AI_API,
+        {"homeGroupId": int(home_id), "roomId": room_id},
+    )
+    status = _plugin_result(response, "errCode")
+    if status not in (0, 1):
+        _LOGGER.warning("[cloud] invalid room AI climate status")
+        return None
+    return status == 1
 
 async def _fetch_gas_water_heater(cloud, appliance_code) -> dict[str, Any]:
     """Fetch today/month water and gas usage for a gas water heater."""
