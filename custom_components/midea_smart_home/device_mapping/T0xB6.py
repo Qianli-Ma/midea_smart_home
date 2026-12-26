@@ -448,3 +448,15 @@ DEVICE_MAPPING = {
         }
     }
 }
+
+_range_hood = DEVICE_MAPPING["default_range_hood"]
+DEVICE_MAPPING["73000695"] = {
+    **_range_hood,
+    "entities": {
+        **_range_hood["entities"],
+        Platform.SENSOR: {
+            **_range_hood["entities"][Platform.SENSOR],
+            "wisdom_wind": {}
+        }
+    }
+}

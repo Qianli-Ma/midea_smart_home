@@ -3750,6 +3750,9 @@
       "wind_pressure": {
         "name": "Wind Pressure"
       },
+      "wisdom_wind": {
+        "name": "Smart ventilation status"
+      },
       "work_mode": {
         "name": "Work Mode"
       },

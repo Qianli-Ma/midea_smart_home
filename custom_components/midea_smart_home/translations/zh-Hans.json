@@ -3750,6 +3750,9 @@
       "wind_pressure": {
         "name": "风压"
       },
+      "wisdom_wind": {
+        "name": "智慧风状态"
+      },
       "work_mode": {
         "name": "工作模式"
       },
