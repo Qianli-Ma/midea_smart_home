@@ -3031,6 +3031,34 @@
           "stop": "暂停"
         }
       },
+      "custom_wash_drying_time": {
+        "name": "自定义洗涤 {program} 烘干时间"
+      },
+      "custom_wash_mode": {
+        "name": "自定义洗涤 {program} 模式",
+        "state": {
+          "free_wash": "自由洗涤",
+          "single_rinse": "单次冲洗",
+          "warm_dishes": "热风暖碗"
+        }
+      },
+      "custom_wash_name": {
+        "name": "自定义洗涤 {program} 名称"
+      },
+      "custom_wash_region": {
+        "name": "自定义洗涤 {program} 分层洗",
+        "state": {
+          "all": "全层",
+          "lower": "下层",
+          "upper": "上层"
+        }
+      },
+      "custom_wash_rinse_count": {
+        "name": "自定义洗涤 {program} 漂洗次数"
+      },
+      "custom_wash_temperature": {
+        "name": "自定义洗涤 {program} 洗涤温度"
+      },
       "days_since_last_regeneration": {
         "name": "距上次再生天数"
       },

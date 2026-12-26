@@ -11,7 +11,7 @@ from homeassistant.const import (
     Platform,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -25,7 +25,8 @@ from .const import (
 )
 from .coordinator import MideaCoordinator
 from .entity import MideaBaseEntity, brand_display_name, iter_midea_device_configs
-from .sensor_stats import CLOUD_STATS_SENSORS, drum_for_stats_key
+from .midea_lib.app_stats import CUSTOM_WASH_SN8
+from .sensor_stats import CLOUD_STATS_SENSORS, CUSTOM_WASH_SENSORS, drum_for_stats_key
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -99,7 +100,36 @@ async def async_setup_entry(
                     )
                 )
 
+            if device_type_int == 0xE1 and sn8 == CUSTOM_WASH_SN8:
+                _add_custom_wash_sensors(
+                    entry, async_add_entities, stats_coordinator, device_id,
+                    device_type, sn, device_name, model, connection_type, brand,
+                )
+
     async_add_entities(entities)
+
+def _add_custom_wash_sensors(
+    entry, async_add_entities, coordinator, device_id, device_type, sn,
+    device_name, model, connection_type, brand,
+):
+    """Discover new programs even when the first cloud refresh finishes after setup."""
+    registered = set()
+
+    @callback
+    def add_programs():
+        programs = (coordinator.data or {}).get("custom_washes", {})
+        for program_id in programs.keys() - registered:
+            async_add_entities([
+                MideaCustomWashSensor(
+                    coordinator, device_id, device_type, sn, device_name,
+                    model, connection_type, brand, config, program_id,
+                )
+                for config in CUSTOM_WASH_SENSORS
+            ])
+            registered.add(program_id)
+
+    entry.async_on_unload(coordinator.async_add_listener(add_programs))
+    add_programs()
 
 
 class MideaSensorEntity(MideaBaseEntity, SensorEntity):
@@ -265,3 +295,34 @@ class MideaCloudStatsSensor(CoordinatorEntity, SensorEntity):
     def native_value(self) -> Optional[Any]:
         data = self.coordinator.data or {}
         return data.get(self._stat_key)
+
+
+class MideaCustomWashSensor(MideaCloudStatsSensor):
+    """Read one setting of a saved program, with a stable ID across renames."""
+
+    def __init__(
+        self, coordinator, device_id, device_type, sn, device_name, model,
+        connection_type, brand, config, program_id,
+    ):
+        self._program_id = program_id
+        self._field = config["key"]
+        key = f"custom_wash_{self._field}"
+        super().__init__(
+            coordinator, device_id, device_type, sn, device_name, model,
+            connection_type, brand,
+            {**config, "key": f"{key}_{program_id}", "translation_key": key},
+        )
+        self._attr_translation_placeholders = {"program": str(program_id)}
+        if "options" in config:
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = config["options"]
+
+    @property
+    def available(self) -> bool:
+        programs = (self.coordinator.data or {}).get("custom_washes", {})
+        return super().available and self._program_id in programs
+
+    @property
+    def native_value(self) -> Optional[Any]:
+        programs = (self.coordinator.data or {}).get("custom_washes", {})
+        return programs.get(self._program_id, {}).get(self._field)

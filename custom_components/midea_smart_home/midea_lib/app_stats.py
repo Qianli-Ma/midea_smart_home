@@ -16,6 +16,8 @@ _LOGGER = logging.getLogger(__name__)
 # Device types that expose cloud statistics.
 CLOUD_STATS_DEVICE_TYPES = frozenset({0xB6, 0xAC, 0xD9, 0xDB, 0xE1, 0xE3})
 
+CUSTOM_WASH_SN8 = "76000025"
+
 # T0xD9 covers single, double and three-drum washers that share the same
 # device type, so only the model numbers verified to return per-drum series
 # from the cloud endpoints are enabled, grouped by drum count.
@@ -223,6 +225,55 @@ async def _fetch_gas_water_heater(cloud, appliance_code) -> dict[str, Any]:
         "monthly_water_consumption": _latest_monthly_value(result, "hotwaterUsey"),
         "monthly_gas_consumption": _latest_monthly_value(result, "gasUsey"),
     }
+
+async def _fetch_custom_washes(cloud, appliance_code) -> dict[int, dict[str, Any]]:
+    """Read saved programs from the app, including programs that are not running."""
+    response = await cloud.app_plugin_request(
+        _DISHWASHER_API,
+        {
+            "msg": "dishWashModePlus",
+            "params": {
+                "sn8": CUSTOM_WASH_SN8,
+                "applianceId": str(appliance_code),
+                "action": "getAll",
+                "id": 0,
+                "type": 0,
+                "name": "",
+                "dryTime": 0,
+                "soakTemp": 0,
+                "soakTime": 0,
+                "diyRegion": 0,
+                "diyWashTemp": 0,
+                "diySoakTimes": 0,
+                "diyDryTime": 0,
+            },
+        },
+    )
+    result = _plugin_result(response, "retCode")
+    if not isinstance(result, list):
+        _LOGGER.warning("[cloud] invalid custom wash list: device_id=%s", appliance_code)
+        return {}
+
+    programs = {}
+    for item in result:
+        program_id = item.get("id") if isinstance(item, dict) else None
+        if not isinstance(program_id, int) or program_id < 1:
+            _LOGGER.warning("[cloud] invalid custom wash ID: device_id=%s", appliance_code)
+            continue
+        mode = {1: "free_wash", 2: "single_rinse", 3: "warm_dishes"}.get(item.get("type"))
+        program = {"name": item.get("name"), "mode": mode}
+        # The app keeps values from the other modes in the same record.
+        if mode == "free_wash":
+            program.update(
+                region={1: "upper", 2: "lower", 3: "all"}.get(item.get("diyRegion")),
+                temperature=item.get("diyWashTemp"),
+                rinse_count=item.get("diySoakTimes"),
+                drying_time=item.get("diyDryTime"),
+            )
+        elif mode == "warm_dishes":
+            program["drying_time"] = item.get("dryTime")
+        programs[program_id] = program
+    return programs
 
 async def _fetch_dishwasher(cloud, appliance_code, today: date) -> dict[str, Any]:
     """Fetch today/week/month/year water and energy usage for a dishwasher."""
@@ -588,7 +639,10 @@ async def async_fetch_cloud_stats(
             cloud, appliance_code, today, category, project_no
         )
     if device_type == 0xE1:
-        return await _fetch_dishwasher(cloud, appliance_code, today)
+        stats = await _fetch_dishwasher(cloud, appliance_code, today)
+        if sn8 == CUSTOM_WASH_SN8:
+            stats["custom_washes"] = await _fetch_custom_washes(cloud, appliance_code)
+        return stats
     if device_type == 0xE3:
         return await _fetch_gas_water_heater(cloud, appliance_code)
     return {}

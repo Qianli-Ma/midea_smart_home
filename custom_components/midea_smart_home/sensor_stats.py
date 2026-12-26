@@ -5,7 +5,18 @@ MideaCloudStatsCoordinator.
 """
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
-from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfVolume
+from homeassistant.const import (
+    PERCENTAGE, UnitOfEnergy, UnitOfTemperature, UnitOfTime, UnitOfVolume,
+)
+
+CUSTOM_WASH_SENSORS = [
+    {"key": "name"},
+    {"key": "mode", "options": ["free_wash", "single_rinse", "warm_dishes"]},
+    {"key": "region", "options": ["upper", "lower", "all"]},
+    {"key": "temperature", "unit": UnitOfTemperature.CELSIUS},
+    {"key": "rinse_count"},
+    {"key": "drying_time", "unit": UnitOfTime.MINUTES},
+]
 
 # Per-drum statistics keys end with a drum suffix; map it to the drum name
 # used by the "drum_locations" declaration of the device mapping.

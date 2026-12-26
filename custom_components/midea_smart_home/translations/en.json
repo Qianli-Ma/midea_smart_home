@@ -3031,6 +3031,34 @@
           "stop": "Stopped"
         }
       },
+      "custom_wash_drying_time": {
+        "name": "Custom wash {program} Drying time"
+      },
+      "custom_wash_mode": {
+        "name": "Custom wash {program} Mode",
+        "state": {
+          "free_wash": "Free wash",
+          "single_rinse": "Single rinse",
+          "warm_dishes": "Warm dishes"
+        }
+      },
+      "custom_wash_name": {
+        "name": "Custom wash {program} Name"
+      },
+      "custom_wash_region": {
+        "name": "Custom wash {program} Wash zone",
+        "state": {
+          "all": "All",
+          "lower": "Lower",
+          "upper": "Upper"
+        }
+      },
+      "custom_wash_rinse_count": {
+        "name": "Custom wash {program} Rinse count"
+      },
+      "custom_wash_temperature": {
+        "name": "Custom wash {program} Wash temperature"
+      },
       "days_since_last_regeneration": {
         "name": "Days Since Last Regeneration"
       },
